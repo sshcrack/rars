@@ -236,6 +236,7 @@ public class Launch {
                     public void run() {
                         //Turn off metal's use of bold fonts
                         //UIManager.put("swing.boldMetal", Boolean.FALSE);
+                        rars.venus.UIFontFix.applyIfNeeded();
                         new VenusUI("RARS " + Globals.version, filenameList);
                     }
                 });
