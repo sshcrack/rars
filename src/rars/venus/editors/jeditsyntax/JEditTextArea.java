@@ -162,6 +162,9 @@ public class JEditTextArea extends JComponent {
 
         // We don't seem to get the initial focus event?
         focusedComponent = this;
+
+        // Must be created after listenerList has been initialized above.
+        codeCompletion = new CodeCompletion(this);
     }
 
 
@@ -1282,7 +1285,6 @@ public class JEditTextArea extends JComponent {
         // Don't overstrike if there is a selection
         if (!overwrite || selectionStart != selectionEnd) {
             setSelectedText(str);
-            applySyntaxSensitiveHelp();
             return;
         }
 
@@ -1292,7 +1294,6 @@ public class JEditTextArea extends JComponent {
         int caretLineEnd = getLineEndOffset(getCaretLine());
         if (caretLineEnd - caret <= str.length()) {
             setSelectedText(str);
-            applySyntaxSensitiveHelp();
             return;
         }
 
@@ -1306,11 +1307,11 @@ public class JEditTextArea extends JComponent {
         } finally {
             document.endCompoundEdit();
         }
-        applySyntaxSensitiveHelp();
 
     }
 
-    JPopupMenu popupMenu;
+    /** IDE-style completion, signature hints, hover info and go-to-definition. */
+    private CodeCompletion codeCompletion;
 
     /**
      * Returns true if overwrite mode is enabled, false otherwise.
@@ -1459,13 +1460,22 @@ public class JEditTextArea extends JComponent {
             return;
         switch (evt.getID()) {
             case KeyEvent.KEY_TYPED:
+                if (codeCompletion.swallowKeyTyped(evt)) {
+                    evt.consume();
+                    break;
+                }
+                int lengthBefore = getDocumentLength();
                 inputHandler.keyTyped(evt);
+                if (getDocumentLength() != lengthBefore) {
+                    codeCompletion.charTyped(evt.getKeyChar());
+                }
                 break;
             case KeyEvent.KEY_PRESSED:
-                if(!checkPopupCompletion(evt)) {
+                if (codeCompletion.keyPressed(evt)) {
+                    evt.consume();
+                } else {
                     inputHandler.keyPressed(evt);
                 }
-                checkPopupMenu(evt);
                 break;
             case KeyEvent.KEY_RELEASED:
                 inputHandler.keyReleased(evt);
@@ -1868,6 +1878,12 @@ public class JEditTextArea extends JComponent {
             int offset = xToOffset(line, evt.getX());
             int dot = getLineStartOffset(line) + offset;
 
+            codeCompletion.hideAll();
+            if (evt.getClickCount() == 1 && evt.isControlDown() && !evt.isShiftDown()
+                    && codeCompletion.gotoDefinitionAt(line, offset)) {
+                return;
+            }
+
             switch (evt.getClickCount()) {
                 case 1:
                     doSingleClick(evt, line, offset, dot);
@@ -2020,9 +2036,10 @@ public class JEditTextArea extends JComponent {
     public String getSyntaxSensitiveToolTipText(int x, int y) {
         String result = null;
         int line = this.yToLine(y);
-        ArrayList<PopupHelpItem> matches = getSyntaxSensitiveHelpAtLineOffset(line, this.xToOffset(line, x), true);
+        int offset = this.xToOffset(line, x);
+        ArrayList<PopupHelpItem> matches = getSyntaxSensitiveHelpAtLineOffset(line, offset, true);
         if (matches == null) {
-            return null;
+            return codeCompletion.getHoverToolTip(line, offset);
         }
         int length = PopupHelpItem.maxExampleLength(matches) + 2;
         result = "<html>";
@@ -2113,93 +2130,6 @@ public class JEditTextArea extends JComponent {
         return matches;
     }
 
-    ////////////////////////////////////////////////////////////////////////////////////
-    // Compose and display syntax-sensitive help. Typically invoked upon typing a key.
-    // Results in popup menu.  Is not used for creating tool tips.
-    private void applySyntaxSensitiveHelp() {
-        if (!Globals.getSettings().getBooleanSetting(Settings.Bool.POPUP_INSTRUCTION_GUIDANCE)) {
-            return;
-        }
-        int line = getCaretLine();
-        int lineStart = getLineStartOffset(line);
-        int offset = Math.max(1, Math.min(getLineLength(line),
-                getCaretPosition() - lineStart));
-        ArrayList<PopupHelpItem> helpItems = getSyntaxSensitiveHelpAtLineOffset(line, offset, false);
-        if (helpItems == null && popupMenu != null) {
-            popupMenu.setVisible(false);
-            popupMenu = null;
-        }
-        if (helpItems != null) {
-            popupMenu = new JPopupMenu();
-            int length = PopupHelpItem.maxExampleLength(helpItems) + 2;
-            for (PopupHelpItem item : helpItems) {
-                JMenuItem menuItem = new JMenuItem("<html><tt>" + item.getExamplePaddedToLength(length).replaceAll(" ", "&nbsp;") + "</tt>" + item.getDescription() + "</html>");
-                if (item.getExact()) {
-                    // The instruction name is completed so the role of the popup changes
-                    // to that of floating help to assist in operand specification.
-                    menuItem.setSelected(false);
-                    // Want menu item to be disabled but that causes rendered text to be hard to see.
-                    // Spent a couple hours on workaround with no success.  The UI uses
-                    // UIManager.get("MenuItem.disabledForeground") property to determine rendering
-                    // color but this is done each time the text is rendered (paintText). There is
-                    // no setter for the menu item itself.  The UIManager property is used for all
-                    // menus not just the editor's popup help menu, so you can't just set the disabled
-                    // foreground color to, say, black and leave it.  Tried several techniques without
-                    // success.  The only solution I found was a hack:  writing a BasicMenuItem UI
-                    // subclass that consists of hacked override of its paintText() method.  But even
-                    // this required use of "SwingUtilities2" class which has been deprecated for years
-                    // So in the end I decided just to leave the menu item enabled.  It will highlight
-                    // but does nothing if selected.  DPS 11-July-2014
-
-                    // menuItem.setEnabled(false);
-                } else {
-                    // Typing of instruction/directive name is still in progress; the action listener
-                    // will complete it when its menu item is selected.
-                    menuItem.addActionListener(new PopupHelpActionListener(item.getTokenText(), item.getExample()));
-                }
-                popupMenu.add(menuItem);
-            }
-            popupMenu.pack();
-            int y = lineToY(line);
-            int x = offsetToX(line, offset);
-            int height = painter.getFontMetrics(painter.getFont()).getHeight();
-            int width = painter.getFontMetrics(painter.getFont()).charWidth('w');
-            int menuXLoc = x + width + width + width;
-            int menuYLoc = y + height + height; // display below;
-            // Modified to always display popup BELOW the current line.
-            // This was done in response to negative student feedback about
-            // the popup blocking information they needed to (e.g. operands from
-            // previous instructions).  Note that if menu is long enough and
-            // current cursor position is low enough, the menu will bottom out at the
-            // bottom of the screen and extend above the current line. DPS 23-Dec-2010
-            popupMenu.show(this, menuXLoc, menuYLoc);
-            this.requestFocusInWindow(); // get cursor back from the menu
-        }
-    }
-
-    // Carries out the instruction/directive completion when popup menu
-    // item is selected.
-    private class PopupHelpActionListener implements ActionListener {
-        private String tokenText, text;
-
-        public PopupHelpActionListener(String tokenText, String text) {
-            this.tokenText = tokenText;
-            this.text = text.split(" ")[0];
-        }
-
-        // Completion action will insert either a tab or space character following the
-        // completed instruction mnemonic.  Inserts a tab if tab key was pressed;
-        // space otherwise.  Get this information from the ActionEvent.
-        public void actionPerformed(ActionEvent e) {
-            String insert = (e.getActionCommand().charAt(0) == '\t') ? "\t" : " ";
-            if (this.tokenText.length() >= this.text.length()) {
-                overwriteSetSelectedText(insert);
-            } else {
-                overwriteSetSelectedText(this.text.substring(this.tokenText.length()) + insert);
-            }
-        }
-    }
-
     private void checkAutoIndent(KeyEvent evt) {
         if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
             int line = getCaretLine();
@@ -2223,71 +2153,6 @@ public class JEditTextArea extends JComponent {
         }
     }
 
-
-    ////////////////////////////////////////////////////////////////////////////////////
-    // Called after processing a Key Pressed event. Will make popup menu disappear if
-    // Enter or Escape keys pressed.  Will update if Backspace or Delete pressed.
-    // Not really concerned with modifiers here.
-    private void checkPopupMenu(KeyEvent evt) {
-        if (evt.getKeyCode() == KeyEvent.VK_BACK_SPACE || evt.getKeyCode() == KeyEvent.VK_DELETE)
-            applySyntaxSensitiveHelp();
-    }
-
-
-    ////////////////////////////////////////////////////////////////////////////////////
-    // Called before processing Key Pressed event. If popup menu is visible, will process
-    // tab and enter keys to select from the menu, and arrow keys to traverse the menu.
-    private boolean checkPopupCompletion(KeyEvent evt) {
-        if ((evt.getKeyCode() == KeyEvent.VK_UP || evt.getKeyCode() == KeyEvent.VK_DOWN)
-                && popupMenu != null && popupMenu.isVisible() && popupMenu.getComponentCount() > 0) {
-            MenuElement[] path = MenuSelectionManager.defaultManager().getSelectedPath();
-            if (path.length < 1 || !(path[path.length - 1] instanceof AbstractButton))
-                return false;
-            AbstractButton item = (AbstractButton) path[path.length - 1].getComponent();
-            if (item.isEnabled()) {
-                int index = popupMenu.getComponentIndex(item);
-                if (index < 0)
-                    return false;
-                if (evt.getKeyCode() == KeyEvent.VK_UP) {
-                    index = (index == 0) ? popupMenu.getComponentCount() - 1 : index - 1;
-                } else {
-                    index = (index == popupMenu.getComponentCount() - 1) ? 0 : index + 1;
-                }
-                // Neither popupMenu.setSelected() nor popupMenu.getSelectionModel().setSelectedIndex()
-                // have the desired effect (changing the menu item selected).  Found references to
-                // this in a Sun forum.  http://forums.sun.com/thread.jspa?forumID=57&threadID=641745
-                // The solution, as shown here, is to use invokeLater.
-                final MenuElement[] newPath = new MenuElement[2];
-                newPath[0] = path[0];
-                newPath[1] = (MenuElement) popupMenu.getComponentAtIndex(index);
-                SwingUtilities.invokeLater(
-                        new Runnable() {
-                            public void run() {
-                                MenuSelectionManager.defaultManager().setSelectedPath(newPath);
-                            }
-                        });
-                return true;
-            } else {
-                return false;
-            }
-        }
-        if ((evt.getKeyCode() == KeyEvent.VK_TAB || evt.getKeyCode() == KeyEvent.VK_ENTER)
-                && popupMenu != null && popupMenu.isVisible() && popupMenu.getComponentCount() > 0) {
-            MenuElement[] path = MenuSelectionManager.defaultManager().getSelectedPath();
-            if (path.length < 1 || !(path[path.length - 1] instanceof AbstractButton))
-                return false;
-            AbstractButton item = (AbstractButton) path[path.length - 1].getComponent();
-            if (item.isEnabled()) {
-                ActionListener[] listeners = item.getActionListeners();
-                if (listeners.length > 0) {
-                    listeners[0].actionPerformed(new ActionEvent(item, ActionEvent.ACTION_FIRST,
-                            (evt.getKeyCode() == KeyEvent.VK_TAB) ? "\t" : " "));
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 
     static {
         caretTimer = new Timer(500, new CaretBlinker());

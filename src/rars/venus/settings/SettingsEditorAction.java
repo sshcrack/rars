@@ -92,9 +92,9 @@ public class SettingsEditorAction extends GuiAction {
     private static final String BLINK_SAMPLE_TOOL_TIP_TEXT = "Displays current blinking rate";
     private static final String CURRENT_LINE_HIGHLIGHT_TOOL_TIP_TEXT = "Check, to highlight line currently being edited";
     private static final String AUTO_INDENT_TOOL_TIP_TEXT = "Check, to enable auto-indent to previous line when Enter key is pressed";
-    private static final String[] POPUP_GUIDANCE_TOOL_TIP_TEXT = {"Turns off instruction and directive guide popup while typing",
-            "Generates instruction guide popup after first letter of potential instruction is typed",
-            "Generates instruction guide popup after second letter of potential instruction is typed"
+    private static final String[] POPUP_GUIDANCE_TOOL_TIP_TEXT = {"Suggestions only appear when you press Ctrl+Space",
+            "Show suggestions automatically after the first letter of an instruction is typed",
+            "Show suggestions automatically after the second letter of an instruction is typed"
     };
 
     // Concrete font chooser class.
@@ -363,9 +363,9 @@ public class SettingsEditorAction extends GuiAction {
             JPanel rightColumnSettingsPanel = new JPanel(new GridLayout(4, 1));
             popupGuidanceButtons = new ButtonGroup();
             popupGuidanceOptions = new JRadioButton[3];
-            popupGuidanceOptions[0] = new JRadioButton("No popup instruction or directive guide");
-            popupGuidanceOptions[1] = new JRadioButton("Display instruction guide after 1 letter typed");
-            popupGuidanceOptions[2] = new JRadioButton("Display instruction guide after 2 letters typed");
+            popupGuidanceOptions[0] = new JRadioButton("Code completion only on Ctrl+Space");
+            popupGuidanceOptions[1] = new JRadioButton("Auto-complete after 1 letter typed");
+            popupGuidanceOptions[2] = new JRadioButton("Auto-complete after 2 letters typed");
             for (int i = 0; i < popupGuidanceOptions.length; i++) {
                 popupGuidanceOptions[i].setSelected(false);
                 popupGuidanceOptions[i].setToolTipText(POPUP_GUIDANCE_TOOL_TIP_TEXT[i]);
