@@ -13,7 +13,7 @@ import java.math.BigInteger;
 
 public class FCVTSL extends BasicInstruction {
     public FCVTSL() {
-        super("fcvt.s.l f1, t1, dyn", "Convert float from long: Assigns the value of t1 to f1",
+        super("fcvt.s.l f1, t1, dyn", "Convert long \u2192 float: Assigns the value of t1 to f1",
                 BasicInstructionFormat.I_FORMAT, "1101000 00010 sssss ttt fffff 1010011",true);
     }
 

@@ -13,7 +13,7 @@ import java.math.BigInteger;
 
 public class FCVTDW extends BasicInstruction {
     public FCVTDW() {
-        super("fcvt.d.w f1, t1, dyn", "Convert double from integer: Assigns the value of t1 to f1",
+        super("fcvt.d.w f1, t1, dyn", "Convert integer \u2192 double: Assigns the value of t1 to f1",
                 BasicInstructionFormat.I_FORMAT, "1101001 00000 sssss ttt fffff 1010011");
     }
 

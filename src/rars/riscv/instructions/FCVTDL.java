@@ -13,7 +13,7 @@ import java.math.BigInteger;
 
 public class FCVTDL extends BasicInstruction {
     public FCVTDL() {
-        super("fcvt.d.l f1, t1, dyn", "Convert double from long: Assigns the value of t1 to f1",
+        super("fcvt.d.l f1, t1, dyn", "Convert long \u2192 double: Assigns the value of t1 to f1",
                 BasicInstructionFormat.I_FORMAT, "1101001 00010 sssss ttt fffff 1010011",true);
     }
 

@@ -11,7 +11,7 @@ import rars.riscv.hardware.RegisterFile;
 
 public class FCVTWUD extends BasicInstruction {
     public FCVTWUD() {
-        super("fcvt.wu.d t1, f1, dyn", "Convert unsinged integer from double: Assigns the value of f1 (rounded) to t1",
+        super("fcvt.wu.d t1, f1, dyn", "Convert double \u2192 unsigned integer: Assigns the value of f1 (rounded) to t1",
                 BasicInstructionFormat.I_FORMAT, "1100001 00001 sssss ttt fffff 1010011");
     }
 

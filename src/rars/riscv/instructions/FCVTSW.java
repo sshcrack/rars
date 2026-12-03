@@ -40,7 +40,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 public class FCVTSW extends BasicInstruction {
     public FCVTSW() {
-        super("fcvt.s.w f1, t1, dyn", "Convert float from integer: Assigns the value of t1 to f1",
+        super("fcvt.s.w f1, t1, dyn", "Convert integer \u2192 float: Assigns the value of t1 to f1",
                 BasicInstructionFormat.I_FORMAT, "1101000 00000 sssss ttt fffff 1010011");
     }
 

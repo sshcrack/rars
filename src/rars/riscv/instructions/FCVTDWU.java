@@ -13,7 +13,7 @@ import java.math.BigInteger;
 
 public class FCVTDWU extends BasicInstruction {
     public FCVTDWU() {
-        super("fcvt.d.wu f1, t1, dyn", "Convert double from unsigned integer: Assigns the value of t1 to f1",
+        super("fcvt.d.wu f1, t1, dyn", "Convert unsigned integer \u2192 double: Assigns the value of t1 to f1",
                 BasicInstructionFormat.I_FORMAT, "1101001 00001 sssss ttt fffff 1010011");
     }
 

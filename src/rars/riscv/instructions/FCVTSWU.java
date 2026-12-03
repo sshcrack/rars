@@ -40,7 +40,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 public class FCVTSWU extends BasicInstruction {
     public FCVTSWU() {
-        super("fcvt.s.wu f1, t1, dyn", "Convert float from unsigned integer: Assigns the value of t1 to f1",
+        super("fcvt.s.wu f1, t1, dyn", "Convert unsigned integer \u2192 float: Assigns the value of t1 to f1",
                 BasicInstructionFormat.I_FORMAT, "1101000 00001 sssss ttt fffff 1010011");
     }
 

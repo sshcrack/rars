@@ -11,7 +11,7 @@ import rars.riscv.hardware.RegisterFile;
 
 public class FCVTLS extends BasicInstruction {
     public FCVTLS() {
-        super("fcvt.l.s t1, f1, dyn", "Convert 64 bit integer from float: Assigns the value of f1 (rounded) to t1",
+        super("fcvt.l.s t1, f1, dyn", "Convert float \u2192 64 bit integer: Assigns the value of f1 (rounded) to t1",
                 BasicInstructionFormat.I_FORMAT, "1100000 00010 sssss ttt fffff 1010011",true);
     }
 

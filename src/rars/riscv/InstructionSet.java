@@ -174,7 +174,7 @@ public class InstructionSet {
         try {
             // leading "/" prevents package name being prepended to filepath.
             is = this.getClass().getResourceAsStream(file);
-            in = new BufferedReader(new InputStreamReader(is));
+            in = new BufferedReader(new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8));
         } catch (NullPointerException e) {
             System.out.println(
                     "Error: Pseudo-instruction file PseudoOps.txt not found.");
